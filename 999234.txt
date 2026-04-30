@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健康寶可夢：學生教育版</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+body{font-family:'Noto Sans TC',sans-serif;background:#f0f2f5;margin:0;display:flex;justify-content:center;align-items:center;height:100vh;width:100vw;overflow:hidden}
+#game-container{width:98vw;height:90vh;max-width:1200px;max-height:800px;background:white;border:6px solid #1e293b;border-radius:2rem;display:flex;box-shadow:0 25px 50px -12px rgba(0,0,0,0.4);overflow:hidden;position:relative}
+#adventure-stage{flex:1.2;background:linear-gradient(to bottom,#bae6fd 0%,#e0f2fe 50%,#86efac 50%,#4ade80 100%);position:relative;overflow:hidden;border-right:4px solid #1e293b}
+#control-panel{flex:0.8;background:#f8fafc;display:flex;flex-direction:column;padding:1.2rem;position:relative;overflow-y:auto}
+.option-btn{background:white;border:2px solid #e2e8f0;transition:all 0.2s;text-align:left;padding:0.75rem 1rem;border-radius:1rem;font-size:0.95rem;font-weight:600;color:#334155;display:flex;align-items:center;width:100%;margin-bottom:0.6rem;min-height:3.5rem;cursor:pointer}
+.option-btn:hover{border-color:#3b82f6;background:#eff6ff;transform:translateX(4px)}
+@keyframes throwBall{0%{transform:translate(-50%,200px) scale(0.5) rotate(0deg);opacity:0}30%{opacity:1}50%{transform:translate(-50%,-120px) scale(1.3) rotate(360deg)}100%{transform:translate(-50%,-40px) scale(1) rotate(720deg)}}
+.ball-throw{animation:throwBall 0.8s ease-out forwards}
+@keyframes evolveFlash{0%{filter:brightness(1) drop-shadow(0 0 0px rgba(255,255,255,0));transform:scale(1);opacity:1}25%{filter:brightness(2) drop-shadow(0 0 20px rgba(255,255,200,0.8))}50%{filter:brightness(3) drop-shadow(0 0 40px rgba(255,200,0,1));transform:scale(1.25)}75%{filter:brightness(2) drop-shadow(0 0 20px rgba(100,200,255,0.8));transform:scale(1.1)}100%{filter:brightness(1) drop-shadow(0 0 0px rgba(255,255,255,0));transform:scale(1);opacity:1}}
+.evolve-effect{animation:evolveFlash 1.5s cubic-bezier(0.36,0,0.66,1) forwards!important;will-change:filter,transform,opacity}
+@keyframes pkJump{0%,100%{transform:translateY(0)}50%{transform:translateY(-30px)}}
+.jump-anim{animation:pkJump 0.5s cubic-bezier(0.175,0.885,0.32,1.275) forwards}
+@keyframes shinyFlash{0%{filter:brightness(1) saturate(1);box-shadow:0 0 0px rgba(255,215,0,0)}25%{filter:brightness(1.3) saturate(1.5);box-shadow:0 0 20px rgba(255,215,0,0.6),inset 0 0 20px rgba(255,215,0,0.3)}50%{filter:brightness(1.6) saturate(2);box-shadow:0 0 40px rgba(255,215,0,1),inset 0 0 30px rgba(255,215,0,0.5),0 0 60px rgba(100,200,255,0.5)}75%{filter:brightness(1.3) saturate(1.5);box-shadow:0 0 20px rgba(255,215,0,0.6),inset 0 0 20px rgba(255,215,0,0.3)}100%{filter:brightness(1) saturate(1);box-shadow:0 0 0px rgba(255,215,0,0)}}
+.shiny-effect{animation:shinyFlash 2s ease-in-out infinite!important}
+@keyframes legendaryGlow{0%{filter:drop-shadow(0 0 5px rgba(255,100,0,0.5)) brightness(1)}50%{filter:drop-shadow(0 0 25px rgba(255,100,0,1)) drop-shadow(0 0 50px rgba(200,0,255,0.8)) brightness(1.2)}100%{filter:drop-shadow(0 0 5px rgba(255,100,0,0.5)) brightness(1)}}
+.legendary-effect{animation:legendaryGlow 1.5s ease-in-out infinite!important}
+@keyframes legendaryShiny{0%{filter:brightness(1) saturate(1) drop-shadow(0 0 10px rgba(255,100,0,0.5))}25%{filter:brightness(1.4) saturate(2) drop-shadow(0 0 30px rgba(255,215,0,1)) drop-shadow(0 0 20px rgba(255,100,0,1))}50%{filter:brightness(1.8) saturate(2.5) drop-shadow(0 0 50px rgba(255,215,0,1)) drop-shadow(0 0 30px rgba(200,0,255,1)) drop-shadow(0 0 70px rgba(0,150,255,0.8))}75%{filter:brightness(1.4) saturate(2) drop-shadow(0 0 30px rgba(255,215,0,1)) drop-shadow(0 0 20px rgba(255,100,0,1))}100%{filter:brightness(1) saturate(1) drop-shadow(0 0 10px rgba(255,100,0,0.5))}}
+.legendary-shiny-effect{animation:legendaryShiny 2.5s ease-in-out infinite!important}
+.custom-scroll::-webkit-scrollbar{width:6px}
+.custom-scroll::-webkit-scrollbar-thumb{background:#cbd5e0;border-radius:10px}
+.dex-card{transition:all 0.3s ease;position:relative}
+.dex-card:hover{transform:translateY(-4px);box-shadow:0 8px 16px rgba(59,130,246,0.3)}
+.dex-card.active{border-color:#3b82f6;background:#eff6ff;box-shadow:0 0 15px rgba(59,130,246,0.5)}
+</style>
+</head>
+<body>
+<div id="game-container" class="hidden">
+<div id="adventure-stage">
+<div class="absolute top-4 left-4 z-30 flex gap-3 items-center">
+<div class="bg-white/90 px-3 py-1.5 rounded-full border-4 border-yellow-400 shadow flex items-center gap-2">
+<span>💰</span><span id="coin-val" class="font-black text-xl text-slate-700">100</span>
+</div>
+</div>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<div id="target-ui" class="hidden w-64 mb-8 bg-white/95 p-3 rounded-2xl border-4 border-slate-800 shadow-xl z-20">
+<div class="flex justify-between items-end mb-1">
+<span id="target-name" class="font-black text-lg text-slate-800">---</span>
+<span id="target-lv" class="text-xs font-bold text-blue-600">Lv.15</span>
+</div>
+<div id="shiny-badge" class="hidden text-center text-yellow-500 font-black text-xs mb-2">✨ 閃光 ✨</div>
+<div id="legendary-badge" class="hidden text-center text-orange-500 font-black text-xs mb-2">⭐ 傳說寶可夢 ⭐</div>
+<div class="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden border border-slate-300">
+<div id="hp-bar" class="h-full bg-gradient-to-r from-green-400 to-emerald-500 w-full transition-all duration-700"></div>
+</div>
+</div>
+<div id="sprite-container" class="relative cursor-pointer" onclick="pokeJump()">
+<div id="sprite-shadow" class="absolute bottom-4 left-1/2 -translate-x-1/2 w-40 h-8 bg-black/10 rounded-[100%] blur-xl"></div>
+<img id="main-sprite" src="" class="w-64 h-64 pixelated relative z-10 transition-all duration-500" style="image-rendering:pixelated">
+<div id="ball-box" class="hidden absolute inset-0 z-20 pointer-events-none">
+<img id="ball-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" class="w-12 h-12 absolute left-1/2 bottom-0 -translate-x-1/2 pixelated" style="image-rendering:pixelated">
+</div>
+</div>
+<div id="pk-label" class="mt-4 opacity-0 transition-opacity duration-300 bg-slate-800/80 text-white px-6 py-2 rounded-full font-bold text-lg z-30">名稱</div>
+</div>
+</div>
+<div id="control-panel">
+    <div id="timer-wrap" class="hidden absolute top-0 left-0 w-full h-1.5 bg-slate-100">
+        <div id="timer-fill" class="h-full bg-orange-400 transition-all duration-100 w-full"></div>
+    </div>
+    <div id="main-content" class="flex-1 flex flex-col h-full">
+        <div id="menu-view" class="h-full flex flex-col justify-center">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-black text-slate-800 tracking-tighter">健康寶可夢冒險</h1>
+                <p id="user-greeting" class="text-slate-600 font-bold text-sm mt-1">歡迎回來！</p>
+                <p class="text-slate-500 font-bold text-xs mt-1 uppercase tracking-widest">Random Challenge Edition</p>
+            </div>
+            <div class="space-y-4 px-2">
+                <button onclick="hunt()" class="w-full py-6 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-black text-2xl shadow-lg border-b-8 border-blue-700">尋找寶可夢</button>
+                <div class="grid grid-cols-4 gap-3">
+                    <button onclick="showPokedex()" class="py-4 bg-sky-500 hover:bg-sky-600 text-white rounded-2xl font-black text-sm border-b-4 border-sky-700">寶可夢圖鑑</button>
+                    <button onclick="showBackpack()" class="py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black text-sm border-b-4 border-emerald-700">我的背包</button>
+                    <button onclick="showShop()" class="py-4 bg-orange-400 hover:bg-orange-500 text-white rounded-2xl font-black text-sm border-b-4 border-orange-600">道具商店</button>
+                    <button onclick="showWrongQuestions()" class="py-4 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-black text-sm border-b-4 border-red-700">錯題本</button>
+                </div>
+            </div>
+        </div>
+        <div id="battle-view" class="hidden h-full flex flex-col">
+            <div class="flex-1 flex items-center justify-center p-6 text-center">
+                <p id="battle-msg" class="text-xl font-black text-slate-700 leading-relaxed"></p>
+            </div>
+            <div id="battle-btns" class="grid grid-cols-2 gap-3 pb-6"></div>
+        </div>
+        <div id="quiz-view" class="hidden h-full flex flex-col">
+            <div class="flex justify-between items-center mb-2">
+                <span id="quiz-step" class="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-black shadow-sm">第 1 題</span>
+                <span id="timer-txt" class="text-orange-500 font-mono font-black text-xl">15.0s</span>
+            </div>
+            <div class="bg-white border-2 border-blue-100 rounded-2xl p-5 mb-4 flex items-center min-h-[110px]">
+                <p id="quiz-q" class="text-slate-800 font-black text-lg leading-snug"></p>
+            </div>
+            <div id="quiz-opts" class="flex-1 overflow-y-auto custom-scroll pr-1 pb-4"></div>
+            <div class="mt-2 pt-4 border-t-2 border-slate-100 flex gap-3">
+                <button onclick="useItem('potion')" class="flex-1 py-3 bg-rose-50 text-rose-600 rounded-xl font-black border-2 border-rose-100 text-sm">🛡️ 護盾 (<span id="inv-p">0</span>)</button>
+                <button onclick="useItem('master')" class="flex-1 py-3 bg-purple-50 text-purple-600 rounded-xl font-black border-2 border-purple-100 text-sm">🔮 必中 (<span id="inv-m">0</span>)</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+const ALL_QUESTIONS = [{ q: "關於「心血管疾病」的定義，下列敘述何者正確？", o: ["專指發生在心臟的各種疾病", "是心臟和血管疾病的統稱", "主要是由細菌感染引起的炎症", "僅指腦部的血液循環障礙"], a: 1 }, { q: "動脈粥樣硬化形成的過程中，哪種物質會積聚在動脈內壁形成斑塊？", o: ["葡萄糖與蛋白質", "紅血球與白血球", "膽固醇及其他脂肪物質", "鈣質與維生素"], a: 2 }, { q: "斑塊積聚會導致動脈管腔發生什麼變化？", o: ["管腔變寬，血流增加", "管腔變窄，血流減少", "管腔彈性增加", "血管長度縮短"], a: 1 }, { q: "當斑塊積聚在「冠狀動脈」時，會直接引發下列哪種疾病？", o: ["中風", "冠心病", "糖尿病", "肺炎"], a: 1 }, { q: "「斑塊破裂」後，在血管表面形成的物質是：", o: ["脂肪粒", "血凝塊(血栓)", "胰島素", "組織液"], a: 1 }, { q: "血凝塊若完全截斷流向心肌的血流，會造成什麼後果？", o: ["心肌獲得更多氧氣", "心肌受損或死亡(心臟病發作)", "血管變得更有彈性", "降低血壓"], a: 1 }, { q: "下列哪一項屬於心血管疾病的「行為高危因素」？", o: ["年齡", "性別", "遺傳", "吸菸"], a: 3 }, { q: "吸菸為什麼會增加心臟負擔？", o: ["尼古丁使血管擴張", "尼古丁使血管收縮，心臟需更用力泵血", "吸菸會降低心率", "吸菸能清除血管內的斑塊"], a: 1 }, { q: "關於飲食與心血管疾病的關係，下列何者正確？", o: ["飽和脂肪有助於降低膽固醇", "含鹽量高的食物會導致高血壓", "反式脂肪對心臟有保護作用", "多攝取膽固醇能使血管變平滑"], a: 1 }, { q: "缺乏運動導致「超重」，會增加患上哪種疾病的風險？", o: ["高血壓", "糖尿病", "心血管疾病", "以上皆是"], a: 3 }, { q: "教材中提到的「三低一高」飲食原則，不包含下列哪一項？", o: ["低鹽", "低脂肪", "低纖維", "低糖"], a: 2 }, { q: "在「氣球血管成形術」中，醫生使用什麼裝置來撐開變窄的動脈？", o: ["移植的靜脈", "導管末端的氣球與金屬支架", "柳葉刀", "電擊器"], a: 1 }, { q: "「冠狀動脈繞道手術」通常取自病人身體哪個部位的血管？", o: ["頸部", "腿部(靜脈)", "手指", "腦部"], a: 1 }, { q: "繞道手術的主要目的是：", o: ["清除血管內的斑塊", "建立新通道以繞過栓塞部分", "增加血液中的氧氣含量", "縮小心臟體積"], a: 1 }, { q: "長期高血壓會對血管造成什麼影響？", o: ["增強血管彈性", "損傷血管內壁，加速斑塊積聚", "降低膽固醇水平", "促進血液循環"], a: 1 }, { q: "中風(Stroke)主要是哪裡的血管受阻或破裂導致的？", o: ["心臟", "肺部", "腦部", "肝臟"], a: 2 }, { q: "教材圖示中，正常動脈與病變動脈的最大差異在於：", o: ["血液的顏色", "管腔內有無斑塊堆積", "血管的長度", "血管的數量"], a: 1 }, { q: "下列哪種物質積聚過多會導致高膽固醇？", o: ["纖維素", "飽和脂肪和反式脂肪", "維生素 C", "礦物質"], a: 1 }, { q: "年齡增長對心血管疾病風險的影響是：", o: ["風險降低", "風險不變", "風險增加(斑塊隨年齡積聚)", "僅男性風險增加"], a: 2 }, { q: "預防心血管疾病，建議每天至少運動多久？", o: ["5 分鐘", "30 分鐘", "4 小時", "不需要運動"], a: 1 }, { q: "「通波仔」是哪種手術的俗稱？", o: ["繞道手術", "氣球血管成形術", "心臟移植", "抽脂手術"], a: 1 }, { q: "下列何者是不可改變的高危因素？", o: ["運動習慣", "飲食習慣", "遺傳基因", "體重"], a: 2 }, { q: "心臟病發作時，心肌細胞死亡的原因是缺乏：", o: ["葡萄糖", "氧氣", "蛋白質", "鈣質"], a: 1 }, { q: "教材中提到，肥胖會導致血液中什麼水平偏高？", o: ["氧氣", "膽固醇", "維生素", "血紅蛋白"], a: 1 }, { q: "維持「笑聲」對身體的好處之一是：", o: ["直接清除斑塊", "減少壓力，對保護心臟有益", "增加體重", "降低身高"], a: 1 }, { q: "根據教材，心血管疾病最核心的病理成因是：", o: ["瓣膜閉鎖不全", "動脈內壁形成斑塊", "心肌纖維化", "靜脈曲張"], a: 1 }, { q: "在「動脈粥樣硬化」過程中，血管壁會發生什麼物理變化？", o: ["變薄且更有彈性", "長度縮短", "變得肥厚並失去彈性", "變得透明"], a: 2 }, { q: "當冠狀動脈被血凝塊「完全截斷」血流後，該部分心肌會：", o: ["自動修復", "停止運作但不會受傷", "因缺氧而受損或死亡", "轉向吸收二氧化碳"], a: 2 }, { q: "教材中提到，心臟必須「更快速和用力」地泵血，這通常與下列哪種行為直接相關？", o: ["睡眠過度", "吸菸", "聽音樂", "喝水過多"], a: 1 }, { q: "吸菸產生的哪種物質會導致血管收縮，進而增加心臟負荷？", o: ["一氧化碳", "尼古丁", "焦油", "纖維素"], a: 1 }, { q: "「高膽固醇」通常是由於飲食中攝取了過多的：", o: ["複合碳水化合物", "飽和脂肪和反式脂肪", "蛋白質", "礦物質"], a: 1 }, { q: "下列哪一項屬於心血管疾病的「不可改變」高危因素？", o: ["體重", "性別", "吸菸習慣", "運動量"], a: 1 }, { q: "長期食用「含鹽量高」的食物會直接導致：", o: ["低血糖", "高血壓", "第一型糖尿病", "視力下降"], a: 1 }, { q: "關於肥胖與心血管疾病的關係，下列敘述何者錯誤？", o: ["超重人士血液膽固醇通常偏高", "超重會增加高血壓機率", "肥胖能減少血管斑塊形成", "肥胖會增加心臟泵血的壓力"], a: 2 }, { q: "「中風」是指供應哪一個器官的血液流動受阻？", o: ["肺臟", "腦部", "肝臟", "腎臟"], a: 1 }, { q: "教材中圖示的「正常動脈」管腔與「病變動脈」相比：", o: ["正常管腔較窄", "正常管腔寬闊且平滑", "正常管壁較厚", "正常管腔含有斑塊"], a: 1 }, { q: "「心肌梗塞」是指供給哪裡的氧和營養素減少？", o: ["腦細胞", "心肌細胞", "皮膚細胞", "骨骼細胞"], a: 1 }, { q: "下列何者不屬於「行為高危因素」？", o: ["缺乏運動", "不健康飲食", "遺傳因素", "吸菸"], a: 2 }, { q: "在「氣球血管成形術」中，氣球的作用是：", o: ["吸收血液中的脂肪", "撐開狹窄的血管", "將斑塊推向心臟", "測量心跳"], a: 1 }, { q: "冠狀動脈繞道手術中，移植的血管是用來連接：", o: ["主動脈和肺動脈", "主動脈和冠狀動脈(繞過栓塞處)", "左心房和右心房", "靜脈和微血管"], a: 1 }, { q: "預防心血管疾病的「三低」不包括：", o: ["低糖", "低鹽", "低纖維", "低脂肪"], a: 2 }, { q: "在預防建議中，哪種生活習慣能幫助減少壓力？", o: ["熬夜", "保持笑容", "長時間工作", "暴飲暴食"], a: 1 }, { q: "斑塊破裂時，會在哪裡形成血凝塊？", o: ["斑塊表面", "心臟內部", "靜脈瓣膜", "毛細血管"], a: 0 }, { q: "年齡越大，患心血管疾病機率越高的原因是：", o: ["血管會隨年齡變寬", "斑塊隨時間逐漸積聚", "血液會變稀", "心跳會隨年齡變慢"], a: 1 }, { q: "下列哪種食物含有較多反式脂肪，應儘量避免？", o: ["蔬菜沙拉", "糙米飯", "部分氫化植物油製作的油炸食品", "清蒸魚"], a: 2 }, { q: "「通波仔」手術中的金屬支架的主要作用是：", o: ["溶解膽固醇", "維持血管打開的狀態", "製造新的血液", "測量體溫"], a: 1 }, { q: "缺乏運動導致患糖尿病比率增高，這會進一步：", o: ["降低心血管疾病風險", "增加心血管疾病風險", "使血管更有彈性", "無任何影響"], a: 1 }, { q: "教材提到的預防策略中，建議減少吸菸或避免吸菸，是為了預防：", o: ["骨折", "心血管疾病", "近視", "聽力受損"], a: 1 }, { q: "若動脈粥樣硬化發生在「右冠狀動脈」，受影響最深的是：", o: ["腦部左半球", "右心室部分心肌", "肺部換氣功能", "消化系統"], a: 1 }, { q: "下列哪項生活方式對「長期預防」最有效？", o: ["只有在感覺不舒服時才運動", "定期體能活動與均衡飲食", "每天只吃肉類", "完全不攝取水分"], a: 1 }, { q: "心血管疾病中，哪種檢查可以記錄心臟的電活動？", o: ["超聲波", "心電圖(ECG)", "X光", "驗尿"], a: 1 }, { q: "當我們提到「血脂」時，主要指哪些物質？", o: ["只有膽固醇", "膽固醇及三酸甘油酯", "血糖", "蛋白質"], a: 1 }, { q: "冠心病的「心絞痛」通常是因為什麼引起的？", o: ["心肌暫時性缺氧", "心臟跳得太快", "肺部感染", "胃酸倒流"], a: 0 }, { q: "長期情緒不穩對心臟的影響是？", o: ["沒有影響", "可能引發交感神經亢進，增加心血管負擔", "能讓血管更強壯", "讓心率變慢"], a: 1 }, { q: "下列哪種食物含「反式脂肪」較多？", o: ["深海魚", "部分油炸食品和酥皮糕點", "新鮮蘋果", "糙米"], a: 1 }, { q: "「隱形鹽」常出現在哪類食品中？", o: ["新鮮草莓", "罐頭、醬料、加工肉類", "冰乾菜", "純水"], a: 1 }, { q: "運動時若感到胸痛、呼吸困難應如何處理？", o: ["加強運動量", "立即停止運動並諮詢醫生", "休息一秒繼續", "喝大量咖啡"], a: 1 }, { q: "糖尿病是一種什麼類型的疾病？", o: ["急性傳染病", "慢性非傳染病", "基因缺失症", "暫時性過敏"], a: 1 }, { q: "糖尿病患者的主要生理特徵是：", o: ["血糖量遠低於正常水平", "血糖量遠高於正常水平", "體溫過高", "血壓過低"], a: 1 }, { q: "下列哪一項不是糖尿病的常見徵狀？", o: ["尿頻", "過度口渴", "視力提升", "尿液含有葡萄糖"], a: 2 }, { q: "長期高血糖會直接破壞體內的：", o: ["骨骼", "血管和神經", "肌肉組織", "頭髮"], a: 1 }, { q: "糖尿病可能導致的嚴重併發症包括：", o: ["腎病", "視網膜受損", "腿部嚴重感染", "以上皆是"], a: 3 }, { q: "胰島素(Insulin)主要由胰臟中的哪種細胞分泌？", o: ["紅血球", "β 細胞", "神經細胞", "皮膚細胞"], a: 1 }, { q: "第一型糖尿病的正式名稱為：", o: ["胰島素依賴型", "非胰島素依賴型", "老年發作型", "妊娠糖尿病"], a: 0 }, { q: "第一型糖尿病的成因是：", o: ["攝取糖分過多", "免疫系統錯誤地破壞 β 細胞", "細胞產生胰島素抗性", "肝臟排毒能力下降"], a: 1 }, { q: "第二型糖尿病的正式名稱為：", o: ["胰島素依賴型", "非胰島素依賴型", "幼年發作型", "自體免疫糖尿病"], a: 1 }, { q: "第二型糖尿病的主要成因是：", o: ["β 細胞完全被破壞", "目標細胞對胰島素產生「抗性」", "體內完全不分泌胰島素", "血液中缺乏葡萄糖"], a: 1 }, { q: "所謂「胰島素抗性」是指：", o: ["胰島素攻擊細胞", "細胞不能對胰島素作出正常反應，無法吸收葡萄糖", "細胞吸收過多胰島素", "胰島素變成了毒素"], a: 1 }, { q: "下列哪一項是第二型糖尿病的高危因素？", o: ["肥胖", "缺乏運動", "不健康飲食", "以上皆是"], a: 3 }, { q: "糖尿病患者為何容易出現腿部嚴重感染？", o: ["因為血管和神經受損，傷口不易癒合且感知力下降", "因為細菌不喜歡血糖高的地方", "因為患者運動過多", "因為缺乏血小板"], a: 0 }, { q: "第一型糖尿病患者通常需要透過什麼方式治療？", o: ["僅需多喝水", "注射胰島素", "每天跑步一小時", "吃含糖量高的食物"], a: 1 }, { q: "第二型糖尿病的預防方法不包括：", o: ["減少攝取高糖分食物", "增加體能活動", "增加飽和脂肪攝取", "控制體重"], a: 2 }, { q: "「測量腰圍」對於糖尿病預防的意義是：", o: ["測量脂肪分佈，預測糖尿病風險", "檢查脊椎健康", "購買合適的衣物", "測量身高"], a: 0 }, { q: "糖尿病患者感到「過度疲勞」的原因通常是：", o: ["血液流速過快", "細胞無法有效利用血液中的葡萄糖產生能量", "睡眠過多", "肌肉生長太快"], a: 1 }, { q: "正常情況下，胰島素的功能是：", o: ["提升血糖水平", "促進細胞吸收血液中的葡萄糖", "分解脂肪", "產生紅血球"], a: 1 }, { q: "在糖尿病教材中，β 細胞位於哪個器官？", o: ["肝臟", "胰臟", "腎臟", "心臟"], a: 1 }, { q: "第二型糖尿病在成因上與第一型最大的不同點在於：", o: ["第二型主要與生活方式和抗性有關", "第一型是傳染病", "第二型不需要任何治療", "第一型僅發生在成年人"], a: 0 }, { q: "血糖長時間處於高水平會導致哪種器官受損進而影響排泄功能？", o: ["肺部", "腎臟", "胃部", "膽囊"], a: 1 }, { q: "糖尿病患者的尿液中含有葡萄糖，是因為：", o: ["腎臟製造了葡萄糖", "血液中血糖過高，超過腎臟重吸收限度", "膀胱受損", "患者喝了太多的糖水"], a: 1 }, { q: "預防糖尿病的飲食應注重攝取：", o: ["高纖維食物", "精製澱粉", "反式脂肪", "含糖飲料"], a: 0 }, { q: "視網膜受損(Retinopathy)是哪種疾病常見的嚴重併發症？", o: ["心臟病", "糖尿病", "感冒", "氣喘"], a: 1 }, { q: "對於第二型糖尿病早期患者，最有效的管理方式通常是：", o: ["徹底不喝水", "調整生活方式(健康飲食、運動及控制體重)", "增加睡眠時間到 15 小時", "攝取更多肉類"], a: 1 }, { q: "糖尿病患者尿液中含有葡萄糖的原因是：", o: ["腎臟主動製造葡萄糖", "血糖量遠高於正常水平，超過腎臟重吸收能力", "胰臟直接排糖", "患者喝了太多糖水"], a: 1 }, { q: "糖尿病徵狀中的「過度口渴」是因為：", o: ["身體水分過多", "多尿導致身體脫水", "喉嚨發炎", "胃部灼熱"], a: 1 }, { q: "長期高血糖對「神經」的破壞會導致：", o: ["反應變快", "感知力下降(如足部受傷不自知)", "記憶力倍增", "聽力提升"], a: 1 }, { q: "下列哪一項不是糖尿病的「嚴重併發症」？", o: ["視網膜受損", "腎病", "腿部嚴重感染", "蛀牙"], a: 3 }, { q: "正常人的胰臟中，負責分泌胰島素的是：", o: ["α 細胞", "β 細胞", "紅血球", "纖維細胞"], a: 1 }, { q: "胰島素的主要生理功能是：", o: ["讓血糖升高", "促進細胞吸收血液中的葡萄糖", "分解蛋白質", "幫助消化脂肪"], a: 1 }, { q: "第一型糖尿病的成因屬於：", o: ["生活習慣不良", "自體免疫反應(破壞 β 細胞)", "細菌感染", "老年退化"], a: 1 }, { q: "第一型糖尿病患者的胰臟表現為：", o: ["β 細胞增多", "β 細胞被破壞，無法製造胰島素", "胰臟體積變大", "胰臟分泌過多膽汁"], a: 1 }, { q: "在第一型糖尿病中，肝細胞和體細胞無法吸收葡萄糖是因為：", o: ["葡萄糖太多", "缺乏胰島素作為「鑰匙」", "細胞膜太厚", "血液流動太慢"], a: 1 }, { q: "第二型糖尿病患者的體內胰島素情況通常是：", o: ["完全沒有胰島素", "存在胰島素，但目標細胞產生「抗性」", "胰島素被過濾掉", "胰島素變成了糖分"], a: 1 }, { q: "「胰島素抗性」意味著：", o: ["胰島素抗拒進入心臟", "目標細胞(如肝細胞)不能對胰島素作出反應", "身體產生了胰島素抗體", "血糖主動排斥胰島素"], a: 1 }, { q: "下列哪項數據是預防第二型糖尿病的重要參考指標？", o: ["頭圍", "腰圍", "手掌寬度", "腳掌長度"], a: 1 }, { q: "第二型糖尿病與生活方式密切相關，主要高危因素包括：", o: ["高纖維飲食", "肥胖與缺乏運動", "充足睡眠", "經常喝水"], a: 1 }, { q: "糖尿病患者視網膜受損(Retinopathy)可能導致：", o: ["視力模糊甚至失明", "聽力下降", "嗅覺靈敏", "皮膚變紅"], a: 0 }, { q: "第一型糖尿病通常在什麼年齡層發病較多？", o: ["僅限老年人", "兒童或青少年(胰島素依賴型)", "僅限運動員", "80 歲以上"], a: 1 }, { q: "對於第二型糖尿病，最基礎的治療方案通常是：", o: ["立即手術", "控制飲食、增加運動與減重", "輸血", "攝取高蛋白"], a: 1 }, { q: "教材中提到的糖尿病徵狀「尿頻」的原因是：", o: ["患者想喝水", "身體試圖透過尿液排出過多糖分", "膀胱變大", "腎臟縮小"], a: 1 }, { q: "高血糖環境對「血管」的破壞會導致：", o: ["血液流動更順暢", "傷口癒合困難", "血管壁變透明", "血壓降低"], a: 1 }, { q: "第二型糖尿病患者的胰臟在初期通常：", o: ["已經萎縮", "仍能製造胰島素，但無法發揮效用", "製造葡萄糖", "停止運作"], a: 1 }, { q: "下列哪種飲食習慣能降低患糖尿病風險？", o: ["每天喝汽水", "進食含高纖維的全穀類", "攝取大量精製糖", "只吃零食"], a: 1 }, { q: "「非傳染病」的特性是：", o: ["會經由空氣傳播", "透過接觸傳染", "由遺傳、生活習慣或環境因素引起", "幾天內就能痊癒"], a: 2 }, { q: "糖尿病足(腿部感染)嚴重時可能需要：", o: ["戴眼鏡", "截肢", "洗牙", "剪頭髮"], a: 1 }, { q: "在糖尿病教材的圖示中，胰島素被形象化為：", o: ["能量", "打開細胞大門的「鑰匙」", "垃圾箱", "警察"], a: 1 }, { q: "下列哪項不是健康的體重管理方法？", o: ["均衡飲食", "節食不吃正餐", "定期有氧運動", "控制熱量攝取"], a: 1 }, { q: "預防非傳染病的總結原則是：", o: ["等生病了再處理", "建立健康的生活模式", "只靠藥物治療", "隨意飲食"], a: 1 }, { q: "第一型糖尿病患者如果忘記注射胰島素，血液會發生：", o: ["鹼中毒", "酮酸中毒(Ketoacidosis)", "水腫", "變甜"], a: 1 }, { q: "糖尿病患者運動時應隨身攜帶：", o: ["胰島素針", "方糖或含糖食物", "血壓計", "毛毯"], a: 1 }, { q: "糖尿病引起的「周邊神經病變」最常見於：", o: ["頭部", "四肢末端(尤其是足部)", "背部", "腹部"], a: 1 }, { q: "糖尿病引起的「慢性腎病」會導致：", o: ["尿液變多且清澈", "蛋白尿甚至腎衰竭", "肝臟腫大", "視力改善"], a: 1 }, { q: "糖尿病患者為何要定期檢查眼睛？", o: ["為了換眼鏡", "及早發現及預防視網膜病變", "檢查眼壓", "為了美觀"], a: 1 }, { q: "「三酸甘油酯」過高會增加哪種臟器發炎的風險？", o: ["胃", "胰臟", "肺", "大腦"], a: 1 }, { q: "地中海飲食被認為對心臟有益，其特點是：", o: ["大量吃紅肉", "大量攝取橄欖油、蔬果、豆類及全穀物", "只喝紅酒", "不攝取任何脂肪"], a: 1 }, { q: "「酒精」對血壓的影響是？", o: ["長期大量飲用會使血壓升高", "降低血壓", "清除血管斑塊", "沒有影響"], a: 0 }, { q: "關於糖尿病飲食中的「GI 值」，是指：", o: ["甜度", "升糖指數", "熱量", "重量"], a: 1 }, { q: "低 GI 食物對血糖的影響是：", o: ["使血糖迅速上升", "使血糖上升較緩慢平穩", "完全不影響血糖", "讓血糖下降"], a: 1 }, { q: "糖尿病患者「傷口難癒合」的主因是：", o: ["血液含氧量太高", "高血糖損害血管並抑制免疫反應", "患者太老", "沒擦藥"], a: 1 }, { q: "根據教材，癌症被歸類為哪一種疾病？", o: ["急性傳染病", "慢性非傳染病", "細菌性疾病", "寄生蟲病"], a: 1 }, { q: "癌症(惡性腫瘤)形成的根本原因是細胞發生了什麼變化？", o: ["細胞停止生長", "細胞受到病毒感染而液化", "細胞進行受控的凋亡", "細胞進行不受控制的分裂與生長"], a: 3 }, { q: "正常的細胞分裂受到什麼物質的嚴格控制？", o: ["蛋白質", "脂肪", "DNA(基因)", "礦物質"], a: 2 }, { q: "當 DNA 發生什麼情況時，可能會導致癌症的產生？", o: ["複製完全正確", "發生突變", "數量減少", "變為 RNA"], a: 1 }, { q: "「腫瘤」是指由一群不受控制分裂的細胞所形成的：", o: ["坑洞", "組織塊", "液體囊腫", "氣泡"], a: 1 }, { q: "「良性腫瘤」與「惡性腫瘤」的主要區別在於良性腫瘤：", o: ["分裂速度更快", "會擴散到身體其他部位", "通常停留在原處，不侵犯周圍組織", "一定會導致死亡"], a: 2 }, { q: "癌症之所以致命，是因為癌細胞會透過什麼系統擴散？", o: ["消化系統", "呼吸系統", "血液或淋巴系統", "神經系統"], a: 2 }, { q: "癌細胞擴散到身體其他部位並形成新腫瘤的過程稱為：", o: ["消化", "轉移", "蒸發", "循環"], a: 1 }, { q: "癌細胞會奪取正常細胞的什麼，導致器官功能受損？", o: ["二氧化碳", "氧和營養素", "廢物", "黑色素"], a: 1 }, { q: "教材中提到，癌症的形成通常需要：", o: ["單一次基因突變", "多次基因突變的積累", "喝一次含糖飲料", "曬太陽 5 分鐘"], a: 1 }, { q: "下列哪一項不是癌細胞的特性？", o: ["不受控制地分裂", "侵入周圍組織", "能自發性轉化為正常細胞", "奪取營養"], a: 2 }, { q: "細胞中的 DNA 受損後若未被修復，該細胞可能會：", o: ["變大", "轉化為癌細胞", "消失", "變為紅血球"], a: 1 }, { q: "腫瘤會壓迫周圍的器官，這會導致：", o: ["器官功能提升", "器官功能受損或喪失", "器官分泌更多抗體", "沒有影響"], a: 1 }, { q: "惡性腫瘤的「惡性」是指其具有：", o: ["漂亮的顏色", "侵略性與擴散性", "傳染性", "短暫的生命週期"], a: 1 }, { q: "癌症的發病過程通常是：", o: ["突然發生", "緩慢且長期的過程", "幾小時內完成", "僅發生在出生時"], a: 1 }, { q: "教材將癌症的高危因素分為三大類，下列何者不屬於這三類？", o: ["生物因素", "環境因素", "行為因素", "心理因素"], a: 3 }, { q: "為何年老是患癌的重要高危因素？", o: ["因為老人不運動", "因為基因突變隨時間增加而積聚", "因為老人吃太多", "因為皮膚變薄"], a: 1 }, { q: "下列哪種物質屬於「環境因素」中的電離輻射？", o: ["陽光", "X 射線和伽瑪射線", "柴油廢氣", "酒精"], a: 1 }, { q: "核事故附近的居民，哪種癌症的發病率較高？", o: ["皮膚癌", "甲狀腺癌和白血病", "大腸癌", "胃癌"], a: 1 }, { q: "長期暴露在強烈陽光下，主要增加患哪種癌症的風險？", o: ["肺癌", "皮膚癌", "肝癌", "腦癌"], a: 1 }, { q: "陽光中的哪種成分會對 DNA 造成傷害？", o: ["紅外線", "紫外輻射(UV)", "可見光", "微波"], a: 1 }, { q: "下列哪一種化學物被教材明確列為致癌物？", o: ["蒸餾水", "石棉", "食鹽", "葡萄糖"], a: 1 }, { q: "吸入石棉纖維最直接導致哪種癌症？", o: ["骨癌", "肺癌", "胰腺癌", "膀胱癌"], a: 1 }, { q: "新家具或木地板可能會釋放出哪種致癌化學物？", o: ["氧氣", "甲醛", "氮氣", "二氧化碳"], a: 1 }, { q: "下列哪種行為會大幅增加患肺癌、口腔癌及喉癌的風險？", o: ["喝茶", "吸菸", "跑步", "睡覺"], a: 1 }, { q: "菸草煙霧中含有多少種已知的致癌化學物？", o: ["5 種", "數十種", "0 種", "1 種"], a: 1 }, { q: "長期大量飲酒會增加患下列哪些癌症的風險？", o: ["肝癌和食道癌", "皮膚癌", "腦癌", "骨癌"], a: 0 }, { q: "乙醇在體內代謝後產生的哪種物質會傷害 DNA？", o: ["乙酸", "乙醛", "水", "氧"], a: 1 }, { q: "飲食中缺乏什麼營養素會增加患大腸癌的風險？", o: ["脂肪", "蛋白質", "膳食纖維", "糖分"], a: 2 }, { q: "過度攝取哪種飲食成分與多種癌症風險升高有關？", o: ["水分", "紅肉及加工肉類", "綠色蔬菜", "全穀類"], a: 1 }, { q: "缺乏運動導致肥胖，會增加哪些癌症的風險？", o: ["肺癌", "乳癌和大腸癌", "皮膚癌", "鼻咽癌"], a: 1 }, { q: "肥胖人士體內可能存在什麼狀況，進而促進癌細胞生長？", o: ["慢性炎症", "氧氣過多", "體溫過低", "肌肉過多"], a: 0 }, { q: "某些病毒感染也可能致癌，例如乙型肝炎病毒與哪種癌症有關？", o: ["肺癌", "肝癌", "胃癌", "腎癌"], a: 1 }, { q: "「癌症家族病史」屬於哪一類高危因素？", o: ["環境因素", "生物因素(遺傳)", "行為因素", "偶然因素"], a: 1 }, { q: "雖然無法改變遺傳，但我們仍可以透過什麼來降低風險？", o: ["改變行為和生活方式", "改變年齡", "忽略徵狀", "不做檢查"], a: 0 }, { q: "當腫瘤仍局限於原處且未擴散時，最常用的治療方法是：", o: ["化學治療", "放射治療", "手術切除", "免疫治療"], a: 2 }, { q: "放射治療(電療)的原理是利用什麼來殺死癌細胞？", o: ["藥物", "高能量輻射", "高壓電", "低溫"], a: 1 }, { q: "化學治療(化療)主要是透過什麼方式發揮作用？", o: ["物理切除", "使用抗癌藥物殺死分裂中的細胞", "陽光照射", "運動"], a: 1 }, { q: "化療藥物會隨著什麼系統到達全身各處，對抗轉移的癌細胞？", o: ["呼吸系統", "血液循環系統", "消化系統", "泌尿系統"], a: 1 }, { q: "下列哪一項是預防癌症的積極生活建議？", o: ["經常吸菸", "建立健康生活方式，多吃蔬果", "拒絕體能活動", "大量飲酒"], a: 1 }, { q: "為了預防皮膚癌，外出前應採取什麼措施？", o: ["穿背心", "塗上防曬霜", "增加日曬時間", "不戴帽子"], a: 1 }, { q: "「定期進行身體檢查」的目的是：", o: ["讓醫生多賺錢", "儘早發現癌症，提高治癒率", "增加心理壓力", "改變基因"], a: 1 }, { q: "減少接觸環境中的致癌物，例如避免吸入：", o: ["森林空氣", "柴油車廢氣和二手菸", "水蒸氣", "氧氣"], a: 1 }, { q: "教材提到的「健康飲食」重點是：", o: ["多肉少菜", "高纖維、多蔬果", "高糖高鹽", "只吃零食"], a: 1 }, { q: "下列關於癌症治療的敘述，何者正確？", o: ["所有癌症都只能用手術治療", "醫生通常會根據癌症種類和階段結合多種方法", "放療對身體沒有任何副作用", "癌症是無法治療的"], a: 1 }, { q: "為何癌症在早期發現非常重要？", o: ["因為早期癌細胞比較漂亮", "因為早期腫瘤通常未擴散，治療成功率較高", "因為早期治療不需要花錢", "早期發現可以改變出生日期"], a: 1 }, { q: "預防癌症的行為因素中，哪一項最容易由個人掌控？", o: ["年齡", "性別", "飲食與運動習慣", "核能發展"], a: 2 }, { q: "長期接觸「苯」或「甲醛」主要發生在：", o: ["森林中", "某些職業環境或裝修後的室內", "海邊", "學校操場"], a: 1 }, { q: "教材中提到，超重會增加患癌風險，因此建議：", o: ["減少體能活動", "保持健康的體重", "增加高熱量攝取", "停止所有飲食"], a: 1 }, { q: "非傳染病的預防(癌症課題)總結重點是：", o: ["癌症完全是命運", "許多高危因素是可以透過改變行為來避免的", "環境污染與癌症無關", "只有老人需要預防癌症"], a: 1 }, { q: "子宮頸癌主要與下列哪種病毒感染有關？", o: ["流感病毒", "人類乳頭瘤病毒(HPV)", "肝炎病毒", "愛滋病毒"], a: 1 }, { q: "下列哪一類癌症在全球範圍內發病率極高？", o: ["皮膚癌", "乳癌和大腸癌", "感冒", "近視"], a: 1 }, { q: "癌細胞與正常細胞最大的不同是？", o: ["顏色", "具有侵襲性且分裂無限", "大小", "形狀"], a: 1 }, { q: "哪種致癌物質主要存在於發霉的穀物中？", o: ["維生素", "黃麴毒素", "鐵質", "葉綠素"], a: 1 }, { q: "鼻咽癌在亞洲部分地區多見，與哪種病毒相關？", o: ["流感", "EB 病毒", "HPV", "SARS"], a: 1 }, { q: "癌症患者進行化療時常有的副作用是：", o: ["長頭髮", "掉髮、噁心、白血球下降", "體力增強", "視力變好"], a: 1 }, { q: "定期「抹片檢查」是為了篩查哪種癌症？", o: ["乳癌", "子宮頸癌", "卵巢癌", "胃癌"], a: 1 }, { q: "「標靶治療」的優點是：", o: ["全身通殺", "精準針對癌細胞的特定目標，副作用相對較小", "不用花錢", "隨處可做"], a: 1 }, { q: "預防大腸癌應多吃：", o: ["紅肉", "富含膳食纖維的食物", "甜食", "油炸食"], a: 1 }, { q: "女性應定期接受哪項檢查以預防乳癌？", o: ["乳房 X 光造影檢查(Mammogram)", "視力檢查", "牙科檢查", "驗尿"], a: 0 }, { q: "為了早期發現子宮頸癌，建議有性經驗的女性定期做：", o: ["柏氏抹片檢查", "超聲波檢查", "核磁共振", "抽血檢查"], a: 0 }, { q: "「姑息治療」的主要目的是：", o: ["治癒晚期癌症", "緩解症狀並提高病人的生活品質", "進行實驗", "加快死亡"], a: 1 }, { q: "癌症患者的飲食應注意：", o: ["只喝白水", "維持均衡營養以應對治療帶來的副作用", "只吃補品", "絕食"], a: 1 },{ q: "關於「高密度脂蛋白」(HDL) 與「低密度脂蛋白」(LDL) 的敘述，何者正確？", o: ["LDL 負責將膽固醇從組織運回肝臟，是「好」膽固醇", "HDL 負責將膽固醇運出血管壁，有助於預防動脈粥樣硬化", "兩者皆會促進斑塊形成", "運動會降低 HDL 水平"], a: 1 },
+{ q: "心絞痛 (Angina) 若在休息狀態下也發生，且頻率增加，這被稱為：", o: ["穩定型心絞痛", "不穩定型心絞痛", "變異型心絞痛", "假性心絞痛"], a: 1 },
+{ q: "「心臟衰竭」的主要生理特徵是：", o: ["心跳停止", "心排血量不足以滿足身體代謝需求", "冠狀動脈完全堵塞", "瓣膜完全閉鎖"], a: 1 },
+{ q: "左心衰竭最容易導致下列哪種臨床症狀？", o: ["肝臟腫大", "肺水腫與呼吸困難", "下肢嚴重水腫", "頸靜脈怒張"], a: 1 },
+{ q: "「心房顫動」(Atrial Fibrillation) 患者最嚴重的併發症風險是：", o: ["肺結核", "血栓脫落導致缺血性中風", "心肌肥厚", "胃潰瘍"], a: 1 },
+{ q: "下列何者不是「代謝症候群」的常見診斷標準？", o: ["腹部肥胖", "高血壓", "低密度脂蛋白 (LDL) 過高", "空腹血糖偏高"], a: 2 },
+{ q: "關於「收縮壓」與「舒張壓」，下列敘述何者正確？", o: ["收縮壓是心室舒張時血管壁承受的壓力", "舒張壓是心室收縮時血管壁承受的最高壓力", "脈壓差是指收縮壓減去舒張壓的數值", "舒張壓越高代表心臟泵血能力越強"], a: 2 },
+{ q: "長期高鹽飲食導致高血壓的主要生理機制是：", o: ["鈉離子滯留導致血容量增加", "鹽分直接腐蝕血管壁", "鹽分降低心跳速度", "鹽分增加紅血球攜氧量"], a: 0 },
+{ q: "下列哪種生活方式對改善「動脈彈性」與預防硬化最有幫助？", o: ["舉重等爆發性運動", "定期的規律有氧運動", "長期臥床休息", "攝取高熱量飲食"], a: 1 },
+{ q: "心臟病發作時的「牽涉痛」(Referred Pain) 常出現在何處？", o: ["右腳趾", "左肩、左臂內側或下顎", "右腹部", "頭頂部"], a: 1 },
+{ q: "「糖化血色素」(HbA1c) 檢測可以反映過去多久時間的平均血糖？", o: ["12 小時", "24 小時", "2 到 3 個月", "1 年"], a: 2 },
+{ q: "第二型糖尿病患者出現「黎明現象」是指：", o: ["傍晚血糖升高", "清晨因體內荷爾蒙分泌導致血糖異常升高", "半夜低血糖後引發的反彈", "運動後血糖下降"], a: 1 },
+{ q: "「糖尿病酮酸中毒」(DKA) 最常發生在：", o: ["第二型糖尿病肥胖患者", "第一型糖尿病胰島素極度缺乏患者", "妊娠糖尿病患者", "輕微低血糖患者"], a: 1 },
+{ q: "關於「升糖指數」(GI)，下列敘述何者正確？", o: ["所有的水果都是低 GI 食物", "加工越精緻的澱粉，GI 值通常越高", "加入大量油脂會提高該食物的 GI 值", "高 GI 食物有助於長期血糖穩定"], a: 1 },
+{ q: "糖尿病患者出現「微量白蛋白尿」是哪種併發症的早期徵兆？", o: ["糖尿病足", "糖尿病腎病變", "糖尿病心肌病", "神經炎"], a: 1 },
+{ q: "糖尿病患者發生「低血糖」時，下列哪項不是自主神經警告症狀？", o: ["出冷汗", "心悸", "嗜睡與神智不清", "手抖"], a: 2 },
+{ q: "「妊娠糖尿病」(GDM) 通常在懷孕第幾週進行正式篩檢？", o: ["4-8 週", "12-16 週", "24-28 週", "36-40 週"], a: 2 },
+{ q: "下列哪種物質的代謝異常，會導致糖尿病嚴重時呼氣中帶有「爛蘋果味」？", o: ["葡萄糖", "蛋白質", "酮體", "尿素"], a: 2 },
+{ q: "糖尿病患者修剪腳趾甲時，為了預防傷口感染，建議應：", o: ["剪成弧形，且越短越好", "平剪，避免剪入邊角造成傷口", "隨意修剪", "拔除趾甲以預防凍甲"], a: 1 },
+{ q: "臨床上診斷糖尿病，空腹 8 小時後的血糖值應大於或等於：", o: ["100 mg/dL", "126 mg/dL", "200 mg/dL", "140 mg/dL"], a: 1 },
+{ q: "所謂「原位癌」(Carcinoma in situ) 是指：", o: ["已經擴散到全身的癌症", "癌細胞侷限在基底膜內，尚未侵犯周圍組織", "良性腫瘤", "已經治癒的癌症"], a: 1 },
+{ q: "下列哪種病毒與「子宮頸癌」的發生有強烈關聯？", o: ["B 型肝炎病毒 (HBV)", "人類乳突病毒 (HPV)", "愛滋病毒 (HIV)", "流感病毒"], a: 1 },
+{ q: "「癌症分期」中的 TNM 系統，N 代表什麼？", o: ["腫瘤大小 (Tumor)", "區域淋巴結受累情況 (Nodes)", "遠端轉移 (Metastasis)", "神經受損情況 (Nerve)"], a: 1 },
+{ q: "化療 (Chemotherapy) 產生副作用（如掉髮、嘔吐）的主要原因是：", o: ["藥物只針對癌細胞", "藥物會攻擊所有快速分裂的細胞", "藥物會導致身體嚴重脫水", "藥物會破壞紅血球"], a: 1 },
+{ q: "標靶治療 (Targeted Therapy) 與傳統化療最大的不同點在於：", o: ["藥物濃度更高", "針對特定的分子缺陷或受體，精準度較高", "不需要透過血液運送", "只有口服形式"], a: 1 },
+{ q: "長期暴露於紫外線 (UV) 最容易誘發哪種癌症？", o: ["肺癌", "皮膚癌 (如黑色素瘤)", "肝癌", "血癌"], a: 1 },
+{ q: "大腸癌篩檢中的「糞便潛血檢查」主要是檢測：", o: ["糞便中的糖分", "肉眼看不見的微量血液", "糞便的酸鹼值", "寄生蟲卵"], a: 1 },
+{ q: "何種物質被歸類為「第一類致癌物」，且與肺癌強烈相關？", o: ["咖啡因", "菸草煙霧", "糖精", "維生素 D"], a: 1 },
+{ q: "「腫瘤標記」檢測（如 PSA）在臨床上的主要用途是：", o: ["直接確診癌症", "輔助篩檢、監測治療反應及預後評估", "取代組織切片檢查", "預防癌症發生"], a: 1 },
+{ q: "多攝取十字花科蔬菜（如花椰菜）有助於防癌，主要是因為其富含：", o: ["飽和脂肪", "植化素 (如蘿蔔硫素)", "葡萄糖", "鈉離子"], a: 1 }];
+
+const LEGENDARY_DB = [{ id: 144, n: "急凍鳥", type: "冰電" }, { id: 145, n: "閃電鳥", type: "電飛" }, { id: 146, n: "火焰鳥", type: "火飛" }, { id: 150, n: "超夢", type: "超能力" }, { id: 151, n: "夢幻", type: "超能力" }, { id: 243, n: "雷公", type: "電" }, { id: 244, n: "炎帝", type: "火" }, { id: 245, n: "水君", type: "水" }, { id: 249, n: "洛奇亞", type: "超能飛" }, { id: 250, n: "鳳王", type: "火飛" }, { id: 377, n: "雷吉洛克", type: "岩石" }, { id: 378, n: "雷吉艾斯", type: "冰" }, { id: 379, n: "雷吉斯奇魯", type: "鋼" }, { id: 380, n: "拉帝亞斯", type: "超能龍" }, { id: 381, n: "拉帝歐斯", type: "超能龍" }, { id: 382, n: "蓋歐卡", type: "水" }, { id: 383, n: "固拉多", type: "地面" }, { id: 384, n: "烈空坐", type: "龍飛" }, { id: 480, n: "由克希", type: "超能力" }, { id: 481, n: "艾姆利多", type: "超能力" }, { id: 482, n: "亞克諾姆", type: "超能力" }, { id: 483, n: "帝牙盧卡", type: "鋼龍" }, { id: 484, n: "帕路奇亞", type: "水龍" }, { id: 487, n: "騎拉帝納", type: "幽靈龍" }, { id: 640, n: "畢力吉翁", type: "草格鬥" }, { id: 641, n: "龍捲雲", type: "飛行" }, { id: 642, n: "雷電雲", type: "電飛" }, { id: 643, n: "雷希拉姆", type: "龍火" }, { id: 644, n: "捷克羅姆", type: "龍電" }, { id: 645, n: "土地雲", type: "飛地" }, { id: 716, n: "哲爾尼亞斯", type: "妖精" }, { id: 717, n: "伊裴爾塔爾", type: "惡飛" }, { id: 718, n: "基格爾德", type: "龍地" }, { id: 719, n: "蒂安希", type: "妖精岩" }];
+
+const PK_DB = [
+{ c: [1,2,3], n: ["妙蛙種子","妙蛙草","妙蛙花"] },{ c: [4,5,6], n: ["小火龍","火恐龍","噴火龍"] },{ c: [7,8,9], n: ["傑尼龜","卡咪龜","水箭龜"] },{ c: [10,11,12], n: ["綠毛蟲","鐵甲蛹","巴大蝶"] },{ c: [13,14,15], n: ["獨角蟲","鐵殼蛹","大針蜂"] },{ c: [16,17,18], n: ["波波","比比鳥","大比雕"] },{ c: [172,25,26], n: ["皮丘","皮卡丘","雷丘"] },{ c: [41,42,169], n: ["超音蝠","大嘴蝠","叉字蝠"] },{ c: [63,64,65], n: ["凱西","勇基拉","胡地"] },{ c: [66,67,68], n: ["腕力","豪力","怪力"] },{ c: [69,70,71], n: ["喇叭芽","口呆花","大食花"] },{ c: [74,75,76], n: ["小拳石","隆隆石","隆隆岩"] },{ c: [92,93,94], n: ["鬼斯","鬼斯通","耿鬼"] },{ c: [147,148,149], n: ["迷你龍","哈克龍","快龍"] },{ c: [129,130], n: ["鯉魚王","暴鯉龍"] },{ c: [19,20], n: ["小拉達","拉達"] },{ c: [54,55], n: ["可達鴨","哥達鴨"] },{ c: [58,59], n: ["卡蒂狗","風速狗"] },{ c: [79,80], n: ["呆呆獸","呆殼獸"] },{ c: [116,117], n: ["墨海馬","海刺龍"] },{ c: [152,153,154], n: ["菊草葉","月桂葉","大竺葵"] },{ c: [155,156,157], n: ["火球鼠","火岩鼠","火暴獸"] },{ c: [158,159,160], n: ["小鋸鱷","藍鱷","大力鱷"] },{ c: [179,180,181], n: ["咩利羊","茸茸羊","電龍"] },{ c: [246,247,248], n: ["由基拉","沙基拉","班基拉斯"] },{ c: [252,253,254], n: ["木守宮","森林蜥蜴","蜥蜴王"] },{ c: [255,256,257], n: ["火稚雞","力壯雞","火焰雞"] },{ c: [258,259,260], n: ["水躍魚","沼躍魚","巨沼怪"] },{ c: [280,281,282], n: ["拉魯拉絲","奇魯莉安","沙奈朵"] },{ c: [304,305,306], n: ["可可多拉","可多拉","波士可多拉"] },{ c: [371,372,373], n: ["寶貝龍","甲殼龍","暴飛龍"] },{ c: [374,375,376], n: ["鐵啞鈴","金屬怪","巨金怪"] },{ c: [387,388,389], n: ["草苗龜","樹林龜","土台龜"] },{ c: [390,391,392], n: ["小火焰猴","猛火猴","烈焰猴"] },{ c: [393,394,395], n: ["波加曼","波皇子","帝王拿波"] },{ c: [443,444,445], n: ["圓陸鯊","尖牙陸鯊","烈咬陸鯊"] },{ c: [495,496,497], n: ["藤藤蛇","青藤蛇","君主蛇"] },{ c: [498,499,500], n: ["暖暖豬","炒炒豬","炎武王"] },{ c: [501,502,503], n: ["水水獺","雙刃丸","大劍鬼"] },{ c: [610,611,612], n: ["牙牙","斧牙龍","雙斧戰龍"] },{ c: [633,634,635], n: ["單首龍","雙首龍","三首惡龍"] },{ c: [650,651,652], n: ["哈力栗","胖胖哈力","布里卡隆"] },{ c: [653,654,655], n: ["火狐狸","長尾火狐","妖火紅狐"] },{ c: [656,657,658], n: ["呱呱泡蛙","呱頭蛙","甲賀忍蛙"] },{ c: [704,705,706], n: ["黏黏寶","黏美兒","黏美龍"] },{ c: [722,723,724], n: ["木木梟","投羽梟","狙射樹梟"] },{ c: [725,726,727], n: ["火斑喵","炎熱喵","熾焰咆哮虎"] },{ c: [728,729,730], n: ["球球海獅","花漾海獅","西獅海韌"] },{ c: [782,783,784], n: ["心鱗寶","鱗甲龍","杖尾鱗甲龍"] },{ c: [810,811,812], n: ["敲音猴","啪咚猴","轟擂金剛猩"] },{ c: [813,814,815], n: ["炎兔兒","騰蹴小將","閃焰王牌"] },{ c: [816,817,818], n: ["淚眼蜥","變澀蜥","千面避役"] },{ c: [885,886,887], n: ["多龍梅西亞","多龍奇","多龍巴魯托"] },{ c: [906,907,908], n: ["新葉喵","蒂蕾喵","魔幻假面喵"] },{ c: [909,910,911], n: ["呆火鱷","炙燙鱷","骨紋巨聲鱷"] },{ c: [912,913,914], n: ["潤水鴨","湧躍鴨","狂歡浪舞鴨"] },{ c: [996,997,998], n: ["涼脊龍","凍脊龍","戟脊龍"] },{ c: [123,212], n: ["飛天螳螂","巨鉗螳螂"] },{ c: [173, 35, 36], n: ["皮寶寶", "皮皮", "皮可西"] },{ c: [174, 39, 40], n: ["寶寶丁", "胖丁", "胖可丁"] },{ c: [46,47], n: ["派拉斯","派拉斯特"] },{ c: [48,49], n: ["毛球","末入蛾"] },{ c: [50,51], n: ["地鼠","三頭地鼠"] },{ c: [60,61], n: ["蚊香蛙","蚊香君"] },{ c: [72,73], n: ["瑪瑙水母","毒刺水母"] },{ c: [77,78], n: ["小火馬","烈焰馬"] },{ c: [81,82], n: ["小磁怪","三合一磁怪"] },{ c: [102,103], n: ["蛋蛋","椰蛋樹"] },{ c: [104,105], n: ["卡拉卡拉","嘎啦嘎啦"] },{ c: [111,112], n: ["獨角犀牛","鑽角犀獸"] },{ c: [133,135], n: ["伊布","水伊布"] },{ c: [21, 22], n: ["烈雀", "大嘴雀"] },
+{ c: [23, 24], n: ["阿柏蛇", "阿柏怪"] },
+{ c: [27, 28], n: ["穿山鼠", "穿山王"] },
+{ c: [29, 30, 31], n: ["尼多蘭", "尼多娜", "尼多后"] },
+{ c: [32, 33, 34], n: ["尼多朗", "尼多力諾", "尼多王"] },
+{ c: [37, 38], n: ["六尾", "九尾"] },
+{ c: [43, 44, 45], n: ["走路草", "臭臭花", "霸王花"] },
+{ c: [52, 53], n: ["喵喵", "貓老大"] },
+{ c: [56, 57], n: ["猴怪", "火爆猴"] },
+{ c: [84, 85], n: ["嘟嘟", "嘟嘟利"] },
+{ c: [86, 87], n: ["小海獅", "白海獅"] },
+{ c: [88, 89], n: ["臭泥", "臭臭泥"] },
+{ c: [90, 91], n: ["大舌貝", "刺甲貝"] },
+{ c: [95, 208], n: ["大岩蛇", "大鋼蛇"] },
+{ c: [96, 97], n: ["催眠貘", "引夢貘人"] },
+{ c: [98, 99], n: ["大鉗蟹", "巨鉗蟹"] },
+{ c: [100, 101], n: ["霹靂電球", "頑皮雷彈"] },
+{ c: [109, 110], n: ["瓦斯彈", "雙彈瓦斯"] },
+{ c: [113, 242], n: ["吉利蛋", "幸福蛋"] },
+{ c: [114, 465], n: ["蔓藤怪", "巨蔓藤"] },
+{ c: [118, 119], n: ["角金魚", "金魚王"] },
+{ c: [120, 121], n: ["海星星", "寶石海星"] },
+{ c: [125, 466], n: ["電擊獸", "電擊魔獸"] },
+{ c: [126, 467], n: ["鴨嘴火獸", "鴨嘴炎獸"] },
+{ c: [138, 139], n: ["菊石獸", "多刺菊石獸"] },
+{ c: [140, 141], n: ["化石盔", "鐮刀盔"] },
+{ c: [142], n: ["化石翼龍"] },  // 單一階段，無進化
+{ c: [165, 166], n: ["芭瓢蟲", "安瓢蟲"] },
+{ c: [167, 168], n: ["圓絲蛛", "阿利多斯"] },
+{ c: [170, 171], n: ["燈籠魚", "電燈怪"] },
+{ c: [161, 162], n: ["尾立", "大尾立"] },
+{ c: [163, 164], n: ["咕咕", "貓頭夜鷹"] },
+{ c: [175, 176, 468], n: ["波克比", "波克基古", "波克基斯"] },
+{ c: [177, 178], n: ["天然雀", "天然鳥"] },
+{ c: [183, 184], n: ["瑪力露", "瑪力露麗"] },
+{ c: [198, 430], n: ["黑暗鴉", "烏鴉頭頭"] },
+{ c: [200, 429], n: ["夢妖", "夢妖魔"] },
+{ c: [204, 205], n: ["榛果球", "佛烈托斯"] },
+{ c: [207, 472], n: ["天蠍", "天蠍王"] },
+{ c: [209, 210], n: ["布盧", "布盧皇"] },
+{ c: [215, 461], n: ["狃拉", "瑪狃拉"] },
+{ c: [216, 217], n: ["熊寶寶", "圈圈熊"] },
+{ c: [218, 219], n: ["熔岩蟲", "熔岩蝸牛"] },
+{ c: [220, 221, 473], n: ["小山豬", "長毛豬", "象牙豬"] },
+{ c: [223, 224], n: ["鐵砲魚", "章魚桶"] },
+{ c: [228, 229], n: ["戴魯比", "黑魯加"] },
+{ c: [231, 232], n: ["小小象", "頓甲"] },
+{ c: [236, 237], n: ["無畏小子", "戰舞郎"] },
+{ c: [439, 122], n: ["魔尼尼", "魔牆人偶"] },
+{ c: [446, 143], n: ["小卡比獸", "卡比獸"] },
+{ c: [137, 233, 474], n: ["3D龍", "多邊獸Ⅱ", "多邊獸Z"] },
+{ c: [238, 124], n: ["迷唇娃", "迷唇姐"] },
+{ c: [115], n: ["袋獸"] },
+{ c: [127], n: ["大甲"] },
+{ c: [131], n: ["拉普拉斯"] },
+{ c: [132], n: ["百變怪"] },
+{ c: [241], n: ["大奶罐"] },
+{ c: [227], n: ["盔甲鳥"] },
+{ c: [213], n: ["壺壺"] },
+{ c: [225], n: ["信使鳥"] },{ c: [187, 188, 189], n: ["毽子草", "毽子花", "毽子棉"] },
+{ c: [190, 424], n: ["長尾怪手", "雙尾怪手"] },
+{ c: [191, 192], n: ["向日種子", "向日花怪"] },
+{ c: [193, 469], n: ["蜻蜻蜓", "遠古巨蜓"] },
+{ c: [273, 274, 275], n: ["橡實果", "長鼻葉", "狡猾天狗"] },
+{ c: [276, 277], n: ["傲骨燕", "大王燕"] },
+{ c: [278, 279], n: ["長翅鷗", "大嘴鷗"] },
+{ c: [283, 284], n: ["溜溜糖球", "雨翅蛾"] },
+{ c: [285, 286], n: ["蘑蘑菇", "斗笠菇"] },
+{ c: [287, 288, 289], n: ["懶人獺", "過動猿", "請假王"] },
+{ c: [290, 291], n: ["土居忍士", "鐵面忍者"] },
+{ c: [293, 294, 295], n: ["咕妞妞", "吼爆彈", "爆音怪"] },
+{ c: [296, 297], n: ["幕下力士", "鐵掌力士"] },
+{ c: [299, 476], n: ["朝北鼻", "大朝北鼻"] },
+{ c: [302, 303], n: ["勾魂眼", "大嘴蛙"] },
+{ c: [307, 308], n: ["瑪沙那", "恰雷姆"] },
+{ c: [309, 310], n: ["落雷獸", "雷電獸"] },
+{ c: [315, 407], n: ["毒薔薇", "羅絲雷朵"] },
+{ c: [316, 317], n: ["溶食獸", "吞食獸"] },
+{ c: [318, 319], n: ["利牙魚", "巨牙鯊"] },
+{ c: [320, 321], n: ["吼吼鯨", "吼鯨王"] },
+{ c: [322, 323], n: ["呆火駝", "噴火駝"] },
+{ c: [324, 325], n: ["煤炭龜", "噗噗豬"] },
+{ c: [328, 329, 330], n: ["大顎蟻", "超音波幼蟲", "沙漠蜻蜓"] }
+];
+
+const DEFAULT_STATE = { coins: 100, inv: { p: 3, m: 1 }, dex: [], enemy: null, quiz: [], qIdx: 0, timer: 15.0, shield: false, timerId: null, currentOptions: [], selectedPkUid: null, isShiny: false, isLegendary: false, isLegendaryShiny: false, wrongQuestions: [] };
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+function loadGame() {
+    const saved = localStorage.getItem('pokemon_game_state');
+    if (saved) {
+        try {
+            const data = JSON.parse(saved);
+            state.coins = data.coins ?? 100;
+            state.inv = data.inv ?? { p: 3, m: 1 };
+            state.dex = data.dex ?? [];
+            state.wrongQuestions = data.wrongQuestions ?? [];
+        } catch(e) {}
+    }
+}
+function saveGame() {
+    const saveData = { coins: state.coins, inv: state.inv, dex: state.dex, wrongQuestions: state.wrongQuestions };
+    localStorage.setItem('pokemon_game_state', JSON.stringify(saveData));
+}
+
+function updateUI() {
+    document.getElementById('coin-val').innerText = state.coins;
+    document.getElementById('inv-p').innerText = state.inv.p;
+    document.getElementById('inv-m').innerText = state.inv.m;
+    saveGame();
+}
+function updateStage(id, name, lv = "??") {
+    const sprite = document.getElementById('main-sprite');
+    sprite.style.opacity = '0';
+    sprite.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+    setTimeout(() => { sprite.style.opacity = '1'; }, 50);
+    document.getElementById('target-name').innerText = name;
+    document.getElementById('target-lv').innerText = `Lv.${lv}`;
+    document.getElementById('target-ui').classList.remove('hidden');
+    document.getElementById('shiny-badge').classList.toggle('hidden', !state.isShiny);
+    document.getElementById('legendary-badge').classList.toggle('hidden', !state.isLegendary);
+    sprite.classList.remove('shiny-effect','legendary-effect','legendary-shiny-effect');
+    if (state.isLegendaryShiny) sprite.classList.add('legendary-shiny-effect');
+    else if (state.isShiny) sprite.classList.add('shiny-effect');
+    else if (state.isLegendary) sprite.classList.add('legendary-effect');
+}
+function pokeJump(){
+    const s = document.getElementById('main-sprite');
+    s.classList.remove('jump-anim'); void s.offsetWidth; s.classList.add('jump-anim');
+    const l = document.getElementById('pk-label');
+    l.innerText = document.getElementById('target-name').innerText;
+    l.style.opacity = '1'; setTimeout(()=>{l.style.opacity='0'},1000);
+}
+function showView(v){
+    ['menu-view','battle-view','quiz-view','target-ui','timer-wrap'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+    if(v==='battle'){ document.getElementById('battle-view').classList.remove('hidden'); document.getElementById('target-ui').classList.remove('hidden'); }
+    else if(v==='quiz'){ document.getElementById('quiz-view').classList.remove('hidden'); document.getElementById('target-ui').classList.remove('hidden'); document.getElementById('timer-wrap').classList.remove('hidden'); }
+    else if(v==='menu'){ document.getElementById('menu-view').classList.remove('hidden'); }
+}
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+// 題目池：存放本輪尚未使用的題目
+let questionPool = [];
+
+// 從池中取出指定數量的題目，不夠時自動補滿
+function drawQuestions(count) {
+    if (questionPool.length < count) {
+        // 重新填充池：全部題目複製後洗牌
+        questionPool = shuffle([...ALL_QUESTIONS]);
+    }
+    // 取出 count 題，並從池中移除
+    return questionPool.splice(0, count);
+}
+function hunt(){
+    let isLegendary = Math.random()<0.03;
+    let shinyChance = isLegendary?0.03:0.03;
+    let isShiny = Math.random()<shinyChance;
+    let targetData;
+    if(isLegendary){
+        let lgd = LEGENDARY_DB[Math.floor(Math.random()*LEGENDARY_DB.length)];
+        targetData = { id: lgd.id, name: lgd.n, c: [lgd.id], n: [lgd.n] };
+        state.isLegendary = true; state.isLegendaryShiny = isShiny; state.isShiny = false;
+    } else {
+        targetData = PK_DB[Math.floor(Math.random()*PK_DB.length)];
+        state.isLegendary = false; state.isShiny = isShiny; state.isLegendaryShiny = false;
+    }
+    state.enemy = { id:targetData.c[0], name:targetData.n[0], stage:0, c:targetData.c, n:targetData.n, uid:Date.now(), isLegendary, isShiny, isEvolve:false };
+    showView('battle');
+    updateStage(targetData.c[0], targetData.n[0], isLegendary?'50':'5');
+    document.getElementById('hp-bar').style.width='100%';
+    let msg = `發現野生的 ${state.enemy.name}！`;
+    if(isLegendary) msg = `⭐ 傳說寶可夢出現！${state.enemy.name}！⭐`;
+    if(isShiny||state.isLegendaryShiny) msg = `✨ 閃光！${state.enemy.name}！✨`;
+    document.getElementById('battle-msg').innerText = msg;
+    document.getElementById('battle-btns').innerHTML = `<button onclick="startQuiz(1)" class="col-span-2 py-5 bg-blue-500 text-white rounded-2xl font-black text-xl shadow-lg border-b-4 border-blue-700">挑戰捕捉 (1題)</button><button onclick="goHome()" class="col-span-2 py-2 text-slate-400 font-bold text-sm">逃跑</button>`;
+}
+function startQuiz(count){
+    state.quiz = drawQuestions(count);
+    state.qIdx = 0; state.shield = false; showView('quiz'); loadNextQ();
+}
+function loadNextQ(){
+    const qData = state.quiz[state.qIdx];
+    document.getElementById('quiz-q').innerText = qData.q;
+    document.getElementById('quiz-step').innerText = `第 ${state.qIdx+1}/${state.quiz.length} 題`;
+    state.currentOptions = qData.o.map((text,idx)=>({text,isCorrect:idx===qData.a}));
+    shuffle(state.currentOptions);
+    const box = document.getElementById('quiz-opts');
+    box.innerHTML = '';
+    state.currentOptions.forEach((opt,i)=>{
+        const btn = document.createElement('button');
+        btn.className="option-btn shadow-sm";
+        btn.innerHTML=`<span class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mr-3 shrink-0 font-black">${String.fromCharCode(65+i)}</span><span>${opt.text}</span>`;
+        btn.onclick=()=>answer(i);
+        box.appendChild(btn);
+    });
+    resetTimer();
+}
+function answer(idx){
+    clearInterval(state.timerId);
+    let isCorrect = (idx===999)||(idx>=0 && state.currentOptions[idx].isCorrect);
+    if(isCorrect){
+        state.coins+=40; updateUI();
+        if(state.qIdx+1<state.quiz.length){
+            state.qIdx++; setTimeout(loadNextQ,300);
+        } else {
+            if(state.enemy.isEvolve) finalizeEvolve();
+            else finalizeCatch();
+        }
+    } else {
+        if(state.shield){ state.shield=false; loadNextQ(); }
+        else{
+    // 記錄錯題（保存當前題目與正確答案）
+    if (state.quiz.length > 0 && state.qIdx < state.quiz.length) {
+        const wrongQ = state.quiz[state.qIdx];
+        state.wrongQuestions.push({
+            question: wrongQ.q,
+            options: wrongQ.o,
+            correctIndex: wrongQ.a,
+            correctAnswer: wrongQ.o[wrongQ.a],
+            timestamp: new Date().toLocaleString('zh-TW')
+        });
+        saveGame(); // 立即存檔
+    }
+            document.getElementById('battle-msg').innerText="哎呀！答錯了，寶可夢趁機逃跑了！";
+            showView('battle'); document.getElementById('main-sprite').style.opacity='0.3'; setTimeout(goHome,1500);
+        }
+    }
+}
+function finalizeCatch(){
+    showView('battle');
+    const sprite = document.getElementById('main-sprite');
+    let msg = "恭喜！成功捕捉！";
+    if(state.isLegendary) msg="⭐ 成功捕捉傳說寶可夢！⭐";
+    if(state.isShiny||state.isLegendaryShiny) msg="✨ 成功捕捉閃光寶可夢！✨";
+    document.getElementById('battle-msg').innerText=msg;
+    document.getElementById('ball-box').classList.remove('hidden');
+    document.getElementById('ball-sprite').classList.add('ball-throw');
+    setTimeout(()=>{
+        sprite.classList.remove('evolve-effect'); void sprite.offsetWidth; sprite.classList.add('evolve-effect');
+        state.dex.push({...state.enemy}); updateUI();
+        updateStage(state.enemy.id, state.enemy.name, state.isLegendary?50:5);
+        setTimeout(()=>{ sprite.classList.remove('evolve-effect'); goHome(); },1500);
+    },800);
+}
+function finalizeEvolve(){
+    showView('battle');
+    const sprite = document.getElementById('main-sprite');
+    document.getElementById('battle-msg').innerText="那是進化之光！";
+    sprite.classList.remove('evolve-effect'); void sprite.offsetWidth; sprite.classList.add('evolve-effect');
+    setTimeout(()=>{
+        state.dex = state.dex.map(p=>{ if(p.uid===state.enemy.uid) return {...p, id:state.enemy.id, name:state.enemy.name, stage:state.enemy.stage}; return p; });
+        updateStage(state.enemy.id, state.enemy.name, 20);
+        document.getElementById('battle-msg').innerText=`太棒了！進化成了 ${state.enemy.name}！`;
+        updateUI();
+        setTimeout(()=>{ sprite.classList.remove('evolve-effect'); setTimeout(goHome,1200); },1000);
+    },800);
+}
+function triggerEvolve(uid){
+    const p = state.dex.find(x=>x.uid===uid);
+    const nextStage = p.stage+1;
+    state.enemy = {...p, id:p.c[nextStage], name:p.n[nextStage], stage:nextStage, isEvolve:true};
+    state.isShiny=p.isShiny||false; state.isLegendary=p.isLegendary||false; state.isLegendaryShiny=p.isShiny&&p.isLegendary;
+    showView('battle'); updateStage(p.id, p.name, 15);
+    document.getElementById('battle-msg').innerText=`${p.name} 想要進化！\n通過 3 題隨機挑戰！`;
+    document.getElementById('battle-btns').innerHTML=`<button onclick="startQuiz(3)" class="col-span-2 py-5 bg-orange-500 text-white rounded-2xl font-black text-xl border-b-4 border-orange-700 shadow-lg">接受挑戰</button>`;
+}
+function showBackpack(){
+    showView('battle');
+    document.getElementById('battle-msg').innerText=`我的背包 (${state.dex.length})`;
+    const box = document.getElementById('battle-btns');
+    box.className="grid grid-cols-3 gap-2 overflow-y-auto max-h-[320px] custom-scroll p-1 bg-slate-100 rounded-xl";
+    box.innerHTML='';
+    if(state.dex.length===0){ box.innerHTML='<p class="col-span-3 py-8 text-slate-400 font-bold">目前還沒有收集到任何寶可夢</p>'; }
+    else{
+        state.dex.forEach(p=>{
+            const isMax = !p.c||p.stage>=p.c.length-1;
+            const card = document.createElement('div');
+            card.className=`dex-card bg-white p-2 rounded-xl border-2 border-slate-200 flex flex-col items-center transition-all duration-300 cursor-pointer group ${state.selectedPkUid===p.uid?'active':''}`;
+            card.onclick=()=>{
+                document.querySelectorAll('.dex-card').forEach(c=>c.classList.remove('active'));
+                card.classList.add('active');
+                state.selectedPkUid=p.uid;
+                state.isShiny=p.isShiny||false; state.isLegendary=p.isLegendary||false; state.isLegendaryShiny=p.isShiny&&p.isLegendary;
+                updateStage(p.id, p.name, 10+(p.stage||0)*5); pokeJump();
+            };
+            let badge = '';
+            if(p.isLegendary&&p.isShiny) badge=' ⭐✨';
+            else if(p.isLegendary) badge=' ⭐';
+            else if(p.isShiny) badge=' ✨';
+            card.innerHTML=`<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${p.id}.png" class="w-16 h-16 pixelated group-hover:scale-110 transition-transform" style="image-rendering:pixelated"><span class="text-[10px] font-black text-slate-600 mt-1 text-center">${p.name}${badge}</span>${!isMax?`<button onclick="event.stopPropagation();triggerEvolve(${p.uid})" class="mt-1 w-full bg-blue-500 text-white text-[10px] px-2 py-1.5 rounded-lg font-black hover:bg-blue-600 transition-colors shadow-sm">進化</button>`:'<span class="text-[10px] text-emerald-600 mt-1.5 font-black bg-emerald-50 px-2 py-1 rounded-lg w-full text-center">已滿階</span>'}`;
+            box.appendChild(card);
+        });
+    }
+    const returnBtn = document.createElement('button');
+    returnBtn.className='col-span-3 bg-slate-800 text-white py-4 rounded-2xl mt-2 font-black shadow-lg hover:bg-slate-900 transition-colors';
+    returnBtn.innerText='返回主選單'; returnBtn.onclick=goHome; box.appendChild(returnBtn);
+}function showPokedex() {
+    showView('battle');
+    document.getElementById('battle-msg').innerText = '寶可夢圖鑑（點擊已捕獲的可查看）';
+    const box = document.getElementById('battle-btns');
+    box.className = "grid grid-cols-4 gap-2 overflow-y-auto max-h-[350px] custom-scroll p-1 bg-slate-100 rounded-xl";
+    box.innerHTML = '';
+
+    // 已捕獲 ID 集合
+    const caughtIds = new Set(state.dex.map(p => p.id));
+
+    // 產生卡片的輔助函式
+    function createCard(id, name) {
+        const isCaught = caughtIds.has(id);
+        const card = document.createElement('div');
+        card.className = `dex-card bg-white p-2 rounded-xl border-2 flex flex-col items-center transition-all duration-300 cursor-pointer group ${isCaught ? 'border-yellow-400 shadow-md' : 'border-slate-200 opacity-50'}`;
+        
+        card.onclick = () => {
+            if (!isCaught) {
+                alert(`尚未捕捉 ${name}！`);
+                return;
+            }
+            document.querySelectorAll('.dex-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            state.isShiny = false;
+            state.isLegendary = false;
+            state.isLegendaryShiny = false;
+            updateStage(id, name, 5);
+            pokeJump();
+        };
+
+        card.innerHTML = `
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png" 
+                 class="w-12 h-12 pixelated group-hover:scale-110 transition-transform" 
+                 style="image-rendering:pixelated; filter: ${isCaught ? 'none' : 'grayscale(100%) brightness(0.6)'};">
+            <span class="text-[9px] font-black text-slate-600 mt-1 text-center leading-tight">${name}</span>
+            ${isCaught ? '<span class="text-[8px] text-emerald-600 font-black">✔ 已捕捉</span>' : '<span class="text-[8px] text-slate-400">???</span>'}
+        `;
+        box.appendChild(card);
+    }
+
+    // 1. 普通寶可夢進化鏈（每一階段分開顯示）
+    PK_DB.forEach(chain => {
+        chain.c.forEach((id, idx) => {
+            createCard(id, chain.n[idx]);
+        });
+    });
+
+    // 2. 傳說寶可夢（無進化）
+    LEGENDARY_DB.forEach(legend => {
+        createCard(legend.id, legend.n);
+    });
+
+    // 返回按鈕
+    const returnBtn = document.createElement('button');
+    returnBtn.className = 'col-span-4 bg-slate-800 text-white py-4 rounded-2xl mt-2 font-black shadow-lg hover:bg-slate-900 transition-colors';
+    returnBtn.innerText = '返回主選單';
+    returnBtn.onclick = goHome;
+    box.appendChild(returnBtn);
+}
+function showShop(){
+    showView('battle');
+    document.getElementById('battle-msg').innerText="道具商店 - 強化你的冒險";
+    document.getElementById('battle-btns').className="grid grid-cols-1 gap-3 pb-6";
+    document.getElementById('battle-btns').innerHTML=`<button onclick="buy('p',50)" class="flex justify-between items-center bg-white border-2 border-rose-200 p-4 rounded-2xl text-rose-600 font-black hover:bg-rose-50 transition-colors"><span>🛡️ 答錯護盾</span><span>50 💰</span></button><button onclick="buy('m',150)" class="flex justify-between items-center bg-white border-2 border-purple-200 p-4 rounded-2xl text-purple-600 font-black hover:bg-purple-50 transition-colors"><span>🔮 必中大師球</span><span>150 💰</span></button><button onclick="goHome()" class="bg-slate-800 text-white py-4 rounded-2xl font-black mt-2 hover:bg-slate-900 transition-colors">離開</button>`;
+}
+function showWrongQuestions() {
+    showView('battle');
+    document.getElementById('battle-msg').innerText = `錯題本 (${state.wrongQuestions.length}) - 點擊查看詳情`;
+    const box = document.getElementById('battle-btns');
+    box.className = "grid grid-cols-1 gap-2 overflow-y-auto max-h-[320px] custom-scroll p-1 bg-slate-100 rounded-xl";
+    box.innerHTML = '';
+
+    if (state.wrongQuestions.length === 0) {
+        box.innerHTML = '<p class="col-span-1 py-8 text-slate-400 font-bold text-center">太棒了！目前沒有錯題！</p>';
+    } else {
+        state.wrongQuestions.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = "bg-white p-3 rounded-xl border-2 border-red-200 cursor-pointer hover:bg-red-50 transition-colors shadow-sm";
+            card.onclick = () => {
+                // 顯示詳細內容
+                let detail = `【題目】\n${item.question}\n\n`;
+                item.options.forEach((opt, i) => {
+                    detail += `${String.fromCharCode(65+i)}. ${opt}${i === item.correctIndex ? ' ✅ 正確答案' : ''}\n`;
+                });
+                detail += `\n正確答案：${item.correctAnswer}\n時間：${item.timestamp}`;
+                alert(detail);
+            };
+            card.innerHTML = `
+                <div class="flex justify-between items-start">
+                    <span class="text-sm font-bold text-slate-700 truncate pr-2">${item.question}</span>
+                    <span class="text-xs font-black text-red-500 whitespace-nowrap">✘ 答錯</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">正確：${item.correctAnswer}</p>
+                <p class="text-[10px] text-slate-400 mt-1">${item.timestamp}</p>
+            `;
+            box.appendChild(card);
+        });
+
+        // 清除錯題按鈕
+        const clearBtn = document.createElement('button');
+        clearBtn.className = "col-span-1 bg-red-500 text-white py-3 rounded-xl mt-2 font-black hover:bg-red-600 transition-colors shadow-sm";
+        clearBtn.innerText = '清除所有錯題記錄';
+        clearBtn.onclick = () => {
+            if (confirm('確定要清除所有錯題嗎？此操作無法復原！')) {
+                state.wrongQuestions = [];
+                saveGame();
+                showWrongQuestions(); // 刷新
+            }
+        };
+        box.appendChild(clearBtn);
+    }
+
+    const returnBtn = document.createElement('button');
+    returnBtn.className = 'col-span-1 bg-slate-800 text-white py-4 rounded-2xl mt-2 font-black shadow-lg hover:bg-slate-900 transition-colors';
+    returnBtn.innerText = '返回主選單';
+    returnBtn.onclick = goHome;
+    box.appendChild(returnBtn);
+}
+function buy(t,c){ if(state.coins>=c){ state.coins-=c; state.inv[t]++; updateUI(); alert('✅ 購買成功！'); } else { alert('❌ 餘額不足！'); } }
+function resetTimer(){
+    clearInterval(state.timerId);
+    state.timer=15.0;
+    state.timerId=setInterval(()=>{
+        state.timer-=0.1;
+        if(state.timer<=0){ answer(-1); return; }
+        document.getElementById('timer-txt').innerText=state.timer.toFixed(1)+'s';
+        document.getElementById('timer-fill').style.width=(state.timer/15*100)+'%';
+    },100);
+}
+function useItem(t){
+    if(t==='potion'&&state.inv.p>0&&!state.shield){ state.inv.p--; state.shield=true; updateUI(); document.getElementById('quiz-step').innerText+=" (護盾保護中)"; }
+    else if(t==='master'&&state.inv.m>0){ state.inv.m--; updateUI(); answer(999); }
+}
+function goHome(){
+    clearInterval(state.timerId);
+    showView('menu');
+    document.getElementById('ball-box').classList.add('hidden');
+    document.getElementById('ball-sprite').classList.remove('ball-throw');
+    document.getElementById('main-sprite').style.opacity='1';
+    state.selectedPkUid=null;
+}
+
+window.onload = () => {
+    loadGame();
+    document.getElementById('game-container').classList.remove('hidden');
+    document.getElementById('user-greeting').innerText = '👋 歡迎回來！';
+    updateUI();
+    showView('menu');
+};
+</script>
+</body>
+</html>
